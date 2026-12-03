@@ -233,7 +233,7 @@ claude mcp add qgis -- uvx mcp-proxy http://localhost:9876/sse
 
 The staff dashboard for consulting work, at `consult.gatheringatthegrove.com` behind Cloudflare Access. A standalone pnpm Next.js project (no workspace): a **Pipeline** of consult leads by stage, and a **client workspace** with Intake, Site and Design tabs. It talks only to Odoo, through the `grove_headless` consult routes, and keeps the API key on the server.
 
-CI: `consult-ci.yml` (lint, type-check, vitest, Playwright flow). Image: `consult-image.yml` pushes `ghcr.io/goldberry-playground/grove-consult:<sha>` on `main`; production runs the tag pinned by odoocker `consult_image_tag`. See [`apps/consult/README.md`](apps/consult/README.md).
+CI: `consult-ci.yml` (lint, type-check, vitest, Playwright flow). Image: `consult-image.yml` pushes `ghcr.io/goldberry-playground/grove-consult:<sha>` on `main`; production will run the tag pinned by odoocker `consult_image_tag`. As of 2026-12-03 the host is not live: odoocker's `consult_enabled` gate is still `false`, so there is no `grove-consult-prod` app and no DNS record for the hostname. See [`apps/consult/README.md`](apps/consult/README.md).
 
 ---
 
@@ -374,7 +374,7 @@ pnpm lint && pnpm type-check && pnpm test
 
 ## Release cadence
 
-Changes reach production through the Grove release train (biweekly: freeze Friday, QA Monday, promote Wednesday, teardown Thursday). The farmOS services deploy to preprod on merge to `main` ([`docs/hosting/preprod-deploy.md`](docs/hosting/preprod-deploy.md)); prod and DB migrations are manual ([`docs/hosting/prod-deploy.md`](docs/hosting/prod-deploy.md)). The consult image is promoted with the storefronts through odoocker's `consult_image_tag`.
+Changes reach production through the Grove release train (biweekly: freeze Friday, QA Monday, promote Wednesday, teardown Thursday). The farmOS services deploy to preprod on merge to `main` ([`docs/hosting/preprod-deploy.md`](docs/hosting/preprod-deploy.md)); prod and DB migrations are manual ([`docs/hosting/prod-deploy.md`](docs/hosting/prod-deploy.md)). The consult image is promoted with the storefronts through odoocker's `consult_image_tag`. As of 2026-12-03 neither path is serving anything: `DEPLOY_PREPROD_ENABLED` is unset and no farmOS droplet is provisioned, so `deploy-preprod.yml` skips on every merge, and the consult host is gated off in odoocker (`consult_enabled = false`).
 
 ---
 
