@@ -14,7 +14,12 @@ cp .env.local.example .env.local   # CONSULT_AUTH_BYPASS=1 skips Access in dev
 pnpm dev                           # http://localhost:3006
 ```
 
-`pnpm lint`, `pnpm type-check` and `pnpm test` are what `consult-ci.yml` runs.
+`pnpm lint`, `pnpm type-check` and `pnpm test` are what `consult-ci.yml` runs,
+plus `pnpm test:e2e` in a second job.
+
+**Not live yet (2026-12-03).** The image is published, but odoocker's
+`consult_enabled` gate is still `false`, so there is no `grove-consult-prod` app
+and `consult.gatheringatthegrove.com` has no DNS record.
 
 ## What is in it
 
@@ -84,8 +89,8 @@ pnpm test:e2e    # Playwright: new client, three areas, modules, save, pipeline
 
 `pnpm test:e2e` starts its own `next dev` on port 3016 in fixture mode. It
 shares `.next` with `pnpm dev`, so stop a running dev server first. It needs a
-Chromium (`pnpm exec playwright install chromium`) and is not part of
-`consult-ci.yml` yet.
+Chromium (`pnpm exec playwright install chromium`). `consult-ci.yml` runs it
+as the `Consult e2e (Playwright)` job (GOL-4095).
 
 ## Access gate
 
