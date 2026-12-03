@@ -1,22 +1,56 @@
 # AgriforestryOS
 
-A syntropic agroforestry management platform built on [farmOS 4.x](https://farmOS.org), extended with a QGIS geospatial integration and a Claude AI MCP server. Purpose-built for Goldberry Grove — a syntropic agroforestry operation in West Virginia.
+The land-design platform behind Goldberry Grove and Grove Consult. One repo holds the farmOS module and image, the MCP server, the Odoo sync, the PostGIS ETL, the QGIS client-project script, the Grove Consult staff dashboard and the lab prototypes. It is built for syntropic agroforestry: trees, shrubs and ground covers planted together in successional layers, managed over decades, and tracked by stratum, guild and succession stage rather than by crop and harvest date.
 
 [![Licence](https://img.shields.io/badge/Licence-GPL%202.0-blue.svg)](https://opensource.org/licenses/GPL-2.0/)
-[![farmOS](https://img.shields.io/badge/built%20on-farmOS%204.x-green)](https://farmOS.org)
+[![farmOS](https://img.shields.io/badge/runs%20on-farmOS%204.x-green)](https://farmOS.org)
 
 ---
 
-## What is AgriforestryOS?
+## How the stack divides the work
 
-Standard farm management software wasn't designed for syntropic agroforestry — a design system where trees, shrubs, and ground covers are planted together in successional layers, managed over decades, and tracked by canopy stratum, guild membership, and succession stage rather than just crop type and harvest date.
+Each system owns one kind of fact. Nothing is stored twice.
 
-AgriforestryOS extends farmOS with:
+| System | Owns | In this repo |
+|---|---|---|
+| **farmOS** | The ground record: what is planted where, assets, geometry, activity logs | `modules/farm_syntropic`, `docker/` (stock farmOS image + our module) |
+| **Odoo** | The customer and the money: clients, quotes, orders, nursery stock, lots | Nothing. Odoo is read and written through `sync-service/` |
+| **PostGIS + QGIS** | The map: a PostGIS mirror rebuilt from farmOS, drawn in QGIS | `postgis-etl/`, `scripts/new_client_project.py` |
+| **MCP (Claude)** | The interface: asking questions of the record in plain language | `mcp-server/` |
 
-- **Tree and Infrastructure asset types** with syntropic-specific fields (stratum, succession stage, DBH, canopy radius, Odoo lot traceability)
-- **A farmOS MCP server** that lets Claude query tree inventory, infrastructure, and asset types conversationally
-- **QGIS integration** so Claude can load, style, and render farm maps directly from a GIS project via the QGIS MCP plugin
-- **An Odoo sync service** (Sprint 4) that mirrors nursery-to-orchard stock transfers into farmOS Tree assets automatically
+The Grove Consult dashboard (`apps/consult`) holds no facts of its own. It reads the consult records from Odoo through the `grove_headless` API. This split comes from the consult dashboard spec (grove-odoo-modules#378).
+
+---
+
+## Repository layout
+
+Default branch: `main`.
+
+```
+AgriforestryOS/
+├── modules/farm_syntropic/   farmOS module: Tree, Infrastructure, Tree Planting + syntropic taxonomies
+├── docker/                   farmOS image + compose files (dev, server, farm_syntropic overlay)
+├── mcp-server/               farmOS MCP server (FastMCP, read-only tools)
+├── sync-service/             Odoo ↔ farmOS sync (nursery transfers → Tree assets, harvest receipts)
+├── postgis-etl/              farmOS → PostGIS mirror
+├── backup-service/           Postgres backups to the droplet + DO Spaces
+├── scripts/new_client_project.py   per-client QGIS project from the home-farm base plan
+├── apps/consult/             Grove Consult staff dashboard (Next.js, consult.gatheringatthegrove.com)
+├── labs/                     static prototypes → Cloudflare Pages grove-lab (lab.atthegrovenursery.com)
+├── infra/terraform/          farmOS droplet tier (preprod / prod)
+└── docs/                     hosting runbooks, workflows, specs and plans
+```
+
+### What lives in other repos
+
+| Piece | Repo |
+|---|---|
+| Retail planner (`atthegrovenursery.com/plan`) and the `@grove/planner` engine (`packages/planner`) | grove-sites |
+| Consult Odoo models, seed data and the planner facts feed (`grove_headless`) | grove-odoo-modules |
+| Consult host infrastructure (`consult.tf`, `consult_image_tag`, promote input) | odoocker |
+| Cloudflare Access for the consult host (`cloudflare-access-consult.tf`) | AgenticOS |
+
+The retail planner and the consult dashboard share data, not code: both read the Odoo planner facts feed.
 
 ---
 
@@ -32,23 +66,19 @@ AgriforestryOS extends farmOS with:
 └──────────┬──────────────────────────────────────┬──────────┘
            │                                      │
            ▼                                      ▼
-┌──────────────────────┐              ┌─────────────────────┐
-│   farmOS (Drupal)    │              │   QGIS Desktop      │
-│                      │              │                     │
-│  farm_syntropic      │              │  GoldberryGrove_    │
-│  module              │              │  BasePlan.qgz       │
-│                      │              │  (25 layers + DEM)  │
-│  JSON:API            │              │                     │
-│  (/jsonapi/*)        │              │  PostGIS (Sprint 5) │
-└──────────────────────┘              └─────────────────────┘
-           │
+┌──────────────────────┐   postgis-etl  ┌─────────────────────┐
+│   farmOS (Drupal)    │ ─────────────► │  PostGIS + QGIS     │
+│  farm_syntropic      │                │  per-client .qgz    │
+│  JSON:API            │                │                     │
+└──────────┬───────────┘                └─────────────────────┘
+           │ sync-service
            ▼
-┌──────────────────────┐
-│  Odoo ERP            │
-│  (nursery inventory, │
-│   stock transfers,   │
-│   sales orders)      │
-└──────────────────────┘
+┌──────────────────────┐                ┌─────────────────────┐
+│  Odoo ERP            │ ◄───────────── │  Grove Consult      │
+│  (clients, stock,    │  grove_headless│  apps/consult       │
+│   lots, orders)      │                │  (staff, behind CF  │
+└──────────────────────┘                │   Access)           │
+                                        └─────────────────────┘
 ```
 
 **Layer responsibilities:**
@@ -58,7 +88,8 @@ AgriforestryOS extends farmOS with:
 | Farm management | farmOS (Drupal) | Asset records, GPS geometry, activity logs, JSON:API |
 | Geospatial | QGIS + PostGIS | Map rendering, spatial queries, placement planning |
 | AI interface | Claude + MCP servers | Conversational queries, map generation, data entry |
-| ERP | Odoo 19 | Nursery inventory, purchase orders, sales, traceability |
+| ERP | Odoo 19 | Clients, nursery inventory, purchase orders, sales, traceability |
+| Consult dashboard | Next.js (`apps/consult`) | Staff pipeline, client intake, site and design tabs |
 
 ---
 
@@ -198,6 +229,20 @@ claude mcp add qgis -- uvx mcp-proxy http://localhost:9876/sse
 
 ---
 
+### `apps/consult/` — Grove Consult dashboard
+
+The staff dashboard for consulting work, at `consult.gatheringatthegrove.com` behind Cloudflare Access. A standalone pnpm Next.js project (no workspace): a **Pipeline** of consult leads by stage, and a **client workspace** with Intake, Site and Design tabs. It talks only to Odoo, through the `grove_headless` consult routes, and keeps the API key on the server.
+
+CI: `consult-ci.yml` (lint, type-check, vitest, Playwright flow). Image: `consult-image.yml` pushes `ghcr.io/goldberry-playground/grove-consult:<sha>` on `main`; production runs the tag pinned by odoocker `consult_image_tag`. See [`apps/consult/README.md`](apps/consult/README.md).
+
+---
+
+### `labs/` — prototypes
+
+Static, self-contained HTML prototypes (Planner Workshop sheet, Grove Planner Lab, Grove Consult Flow) served at `lab.atthegrovenursery.com` from Cloudflare Pages project `grove-lab`. `labs-deploy.yml` deploys on pushes to `main` that touch `labs/**`. Nothing in the shipped products imports them. See [`labs/README.md`](labs/README.md).
+
+---
+
 ## Getting Started
 
 ### Prerequisites
@@ -272,6 +317,12 @@ See [QGIS Integration → Installing the QGIS MCP plugin](#installing-the-qgis-m
 |---|---|
 | Tree inventory data entry (field guide for Wes) | [`docs/workflows/tree-inventory-data-entry.md`](docs/workflows/tree-inventory-data-entry.md) |
 | farmOS MCP server tool reference | [`mcp-server/README.md`](mcp-server/README.md) |
+| Grove Consult dashboard | [`apps/consult/README.md`](apps/consult/README.md) |
+| Lab prototypes and their deploy | [`labs/README.md`](labs/README.md) |
+| Preprod and prod deploys, backups | [`docs/hosting/`](docs/hosting/) |
+| farmOS droplet tier (Terraform) | [`infra/terraform/README.md`](infra/terraform/README.md) |
+| Platform restructure decisions (2026-11-01) | [`docs/superpowers/specs/2026-11-01-consult-platform-restructure-design.md`](docs/superpowers/specs/2026-11-01-consult-platform-restructure-design.md) |
+| Agent and contributor notes | [`CLAUDE.md`](CLAUDE.md) |
 
 ---
 
@@ -313,18 +364,27 @@ uv run --project mcp-server pytest mcp-server/tests/ -v
 # Import smoke test
 FARMOS_BASE_URL=http://localhost FARMOS_USERNAME=test FARMOS_PASSWORD=test \
   uv run --project mcp-server python3 -c "import server; print('ok')"
+
+# Grove Consult dashboard (what consult-ci.yml runs)
+cd apps/consult && corepack enable && pnpm install
+pnpm lint && pnpm type-check && pnpm test
 ```
 
 ---
 
-## Fork Policy
+## Release cadence
 
-This repo began as a fork of farmOS 4.x. On 2026-11-13 `main` was re-cut as a fresh root (the old fork history is tag `archive/farmos-fork`; branch `4.x` is retained only for old PRs), the GitHub fork link is gone, and farmOS is now a dependency (stock image + `farm_syntropic`), not a fork. The default branch is `main`. **Do not open pull requests against `farmOS/farmOS` or any other upstream project from this repository.** All work lives in `Goldberry-Playground/AgriforestryOS` only.
+Changes reach production through the Grove release train (biweekly: freeze Friday, QA Monday, promote Wednesday, teardown Thursday). The farmOS services deploy to preprod on merge to `main` ([`docs/hosting/preprod-deploy.md`](docs/hosting/preprod-deploy.md)); prod and DB migrations are manual ([`docs/hosting/prod-deploy.md`](docs/hosting/prod-deploy.md)). The consult image is promoted with the storefronts through odoocker's `consult_image_tag`.
 
-When using `gh pr create`, always pass `--repo Goldberry-Playground/AgriforestryOS` explicitly. Before the re-cut, two cross-repo PRs (#1078, #1080) leaked to `farmOS/farmOS` when this flag was omitted — the GitHub CLI defaulted to the upstream parent. Old local clones may still have an `upstream` remote.
+---
+
+## Repository history
+
+`main` is a fresh root cut on 2026-11-13. The earlier history, which began as a fork of farmOS 4.x, is kept as the tag `archive/farmos-fork`; the `4.x` branch is archived and takes no new work. farmOS is a dependency (the stock image plus `farm_syntropic`), not a fork, and the GitHub fork link is gone. The decision record is [`docs/superpowers/specs/2026-11-01-consult-platform-restructure-design.md`](docs/superpowers/specs/2026-11-01-consult-platform-restructure-design.md).
+
+**Do not open pull requests against `farmOS/farmOS` or any other upstream project from this repository.** Old local clones may still have an `upstream` remote, and before the re-cut two PRs (#1078, #1080) leaked to `farmOS/farmOS` because the GitHub CLI defaulted to the parent. Always pass the repo:
 
 ```bash
-# Always explicit:
 gh pr create --repo Goldberry-Playground/AgriforestryOS --title "..." --body "..."
 ```
 
@@ -332,4 +392,4 @@ gh pr create --repo Goldberry-Playground/AgriforestryOS --title "..." --body "..
 
 ## Licence
 
-GPL 2.0 — see [LICENSE.txt](LICENSE.txt). farmOS is developed by a community of volunteers; this project builds on their work without intending to compete with or fragment the upstream project.
+GPL 2.0 — see [LICENSE.txt](LICENSE.txt). AgriforestryOS runs on [farmOS](https://farmOS.org), which is developed by a community of volunteers; this project builds on their work without intending to compete with or fragment the upstream project.
