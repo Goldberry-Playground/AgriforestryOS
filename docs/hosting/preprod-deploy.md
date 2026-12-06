@@ -1,5 +1,7 @@
 # Preprod deployment pipeline
 
+> **Status 2026-12-06: this pipeline is not armed.** `DEPLOY_PREPROD_ENABLED` is unset, so the deploy workflow skips. Josh ruled on 2026-12-04 that the existing tailnet-only preprod host is the AgriforestryOS farmOS instance for now, with no DigitalOcean droplet. Do not run the `terraform apply` below or set the `DEPLOY_*_ENABLED` variables without a new ruling.
+
 How code reaches the preprod environment. The flow, end to end:
 
 ```

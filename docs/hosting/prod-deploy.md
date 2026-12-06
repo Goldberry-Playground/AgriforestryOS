@@ -1,5 +1,7 @@
 # Production deployment pipeline
 
+> **Status 2026-12-06: not in use.** No farmOS prod droplet is provisioned, and the preprod pipeline is not armed either (`DEPLOY_PREPROD_ENABLED` is unset). Josh ruled on 2026-12-04 that the existing tailnet-only preprod host is the AgriforestryOS farmOS instance for now, with no DigitalOcean droplet. Do not run the `terraform apply` below or set the `DEPLOY_*_ENABLED` variables without a new ruling.
+
 Prod is the same stack as dev, with three differences that make it safe for real
 data: a **separate, isolated environment**, a **human approval gate** on every
 deploy/migration, and **durable backups storage**.
