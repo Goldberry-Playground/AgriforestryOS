@@ -26,7 +26,7 @@ Lives elsewhere: the retail planner (`/plan`, `packages/planner`) is in grove-si
 - PRs go through the merge queue on `main` (squash). Every PR needs a `CHANGELOG.md` entry under `[Unreleased]` (`enforce-changelog.yml`).
 - Agent PRs need the `agent-review/*` sign-off; `auto-approve.yml` then enqueues them. Protected paths are held for Josh.
 - Production follows the Grove release train: freeze Friday EOD ET, QA Monday, promote Wednesday, teardown Thursday. Anything unmerged at freeze rides the next train.
-- farmOS services auto-deploy to preprod on merge to `main`; DB migrations (`drush updb`) and prod are manual workflows (`docs/hosting/`). The consult image is promoted through odoocker's `consult_image_tag`. As of 2026-12-03 both are dormant: `DEPLOY_PREPROD_ENABLED` is unset (the preprod deploy skips, no droplet exists) and odoocker's `consult_enabled` is `false` (no consult app on prod).
+- farmOS services auto-deploy to preprod on merge to `main`; DB migrations (`drush updb`) and prod are manual workflows (`docs/hosting/`). The consult image is promoted through odoocker's `consult_image_tag`. As of 2026-12-03 both are dormant: `DEPLOY_PREPROD_ENABLED` is unset (the preprod deploy skips; per Josh's 2026-12-04 ruling the existing tailnet-only preprod host is the farmOS instance for now, with no DigitalOcean droplet) and odoocker's `consult_enabled` is `false` (no consult app on prod).
 
 ## Rules
 

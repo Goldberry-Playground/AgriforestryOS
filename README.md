@@ -374,7 +374,7 @@ pnpm lint && pnpm type-check && pnpm test
 
 ## Release cadence
 
-Changes reach production through the Grove release train (biweekly: freeze Friday, QA Monday, promote Wednesday, teardown Thursday). The farmOS services deploy to preprod on merge to `main` ([`docs/hosting/preprod-deploy.md`](docs/hosting/preprod-deploy.md)); prod and DB migrations are manual ([`docs/hosting/prod-deploy.md`](docs/hosting/prod-deploy.md)). The consult image is promoted with the storefronts through odoocker's `consult_image_tag`. As of 2026-12-03 neither path is serving anything: `DEPLOY_PREPROD_ENABLED` is unset and no farmOS droplet is provisioned, so `deploy-preprod.yml` skips on every merge, and the consult host is gated off in odoocker (`consult_enabled = false`).
+Changes reach production through the Grove release train (biweekly: freeze Friday, QA Monday, promote Wednesday, teardown Thursday). The farmOS services deploy to preprod on merge to `main` ([`docs/hosting/preprod-deploy.md`](docs/hosting/preprod-deploy.md)); prod and DB migrations are manual ([`docs/hosting/prod-deploy.md`](docs/hosting/prod-deploy.md)). The consult image is promoted with the storefronts through odoocker's `consult_image_tag`. As of 2026-12-06 neither automated path is running: `DEPLOY_PREPROD_ENABLED` is unset, so `deploy-preprod.yml` skips on every merge, and the consult host is gated off in odoocker (`consult_enabled = false`). Josh ruled on 2026-12-04 that the existing tailnet-only preprod host is the farmOS instance for now; no DigitalOcean droplet is provisioned for it and none is planned until a new ruling.
 
 ---
 

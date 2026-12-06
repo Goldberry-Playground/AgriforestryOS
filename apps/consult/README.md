@@ -66,6 +66,14 @@ restarts. A production build ignores the flag, the same as the auth bypass.
 
 ### Contract gaps
 
+> **Status 2026-12-06: closed in Odoo.** `grove_headless/controllers/consult.py` at the
+> prod pin (`5948f959`, on prod since Train #6, 2026-12-02) has `GET /consult/steps`,
+> `GET /consult/lead/<id>/plans`, the plan approve route and `POST /consult/lead/<id>/walk`,
+> returns `zip`, `stage_since`, `zone`, `site_needs` and `walk_checklist`, accepts `zip` on
+> `POST /consult/lead`, and records `actor` on section edits and approvals. The table below
+> is the state when the screens were written; the fallbacks it describes now only matter
+> against an older Odoo. Do not build new workarounds from it.
+
 The C.7 routes on `main` in grove-odoo-modules do not carry everything spec §D
 shows. The client already reads the fields below when they are present and
 degrades when they are not, so nothing here needs a second app change:
